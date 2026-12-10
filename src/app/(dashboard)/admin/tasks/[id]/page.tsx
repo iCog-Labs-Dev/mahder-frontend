@@ -47,6 +47,8 @@ import { formatDateMedium } from "@/app/types/dateUtils";
 import { useGetTaskUserDetail } from "@/lib/hooks/useProject";
 import { UserTask } from "@/app/types/global";
 import TaskDetailsGeneral from "@/app/components/projectManager/taskDetailsGeneral";
+import ModelEvaluation from "@/app/components/projectManager/modelEvaluation";
+import ModelEvaluationSubmissions from "@/app/components/projectManager/modelEvaluationSubmissions";
 interface PaginationProps {
   pageCount: number;
   page: number;
@@ -150,7 +152,7 @@ const TaskDetailPage: React.FC = () => {
   const [microTaskVerificationStatus, setMicroTaskVerificationStatus] =
     useState<string | undefined>(undefined);
   const [activeTab, setActiveTab] = useState<
-    "Task Details" | "Micro Tasks" | "Users"
+    "Task Details" | "Micro Tasks" | "Users" | "Submissions"
   >("Task Details");
   const [microTaskPage, setMicroTaskPage] = useState(1);
   const [microTaskPageSize, setMicroTaskPageSize] = useState(10);
@@ -421,7 +423,7 @@ const TaskDetailPage: React.FC = () => {
                 : "text-gray-500 hover:text-gray-700"
             }`}
           >
-            Micro Tasks
+            {task.taskType?.task_type === "model-evaluation" ? "Evaluation" : "Micro Tasks"}
           </button>
           <button
             onClick={() => setActiveTab("Users")}
@@ -433,6 +435,10 @@ const TaskDetailPage: React.FC = () => {
           >
             Users
           </button>
+          {task.taskType?.task_type === "model-evaluation" && <button
+            onClick={() => setActiveTab("Submissions")}
+            className={`py-2 px-4 text-sm font-medium ${activeTab === "Submissions" ? "border-b-2 border-blue-600 text-primary" : "text-gray-500 hover:text-gray-700"}`}
+          >Submissions</button>}
         </nav>
       </div>
 
@@ -443,7 +449,9 @@ const TaskDetailPage: React.FC = () => {
         </>
       )}
 
-      {activeTab === "Micro Tasks" && (
+      {activeTab === "Micro Tasks" && task.taskType?.task_type === "model-evaluation" && <ModelEvaluation taskId={taskId} onViewSubmissions={() => setActiveTab("Submissions")} />}
+      {activeTab === "Submissions" && task.taskType?.task_type === "model-evaluation" && <ModelEvaluationSubmissions taskId={taskId} />}
+      {activeTab === "Micro Tasks" && task.taskType?.task_type !== "model-evaluation" && (
         <div>
           <MicroTaskList
             taskType={task.taskType.task_type}

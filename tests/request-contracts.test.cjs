@@ -129,6 +129,7 @@ test("task creation keeps reviewer days and converts contributor days only once 
     transpile(`const submit = ${handler}; submit;`),
     {
       formData,
+      isEvaluation: false,
       validateStep: () => true,
       setIsSubmitting: (value) => loading.push(value),
       onSubmit: async (data) => {
