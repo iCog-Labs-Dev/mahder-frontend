@@ -5,10 +5,8 @@ import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
 import { Basedata, BasedataTaskType } from "@/app/types/basedate";
 import axios from "axios";
-import {
-  useBasedataall,
-  useBasedataTaskType,
-} from "@/lib/hooks/useBasedata";
+import { EvaluationMetric } from "@/lib/hooks/useModelEvaluation";
+import { useBasedataall, useBasedataTaskType } from "@/lib/hooks/useBasedata";
 
 interface CreateTaskFormProps {
   onSubmit: (formData: CreateTaskForm) => void;
@@ -27,6 +25,7 @@ interface DialectResponse {
 }
 
 interface CreateTaskForm {
+  evaluation_metrics?: string[];
   name: string;
   description: string;
   project_id: string;
@@ -67,6 +66,12 @@ const CreateTaskForm: React.FC<CreateTaskFormProps> = ({
   projectId,
 }) => {
   const [step, setStep] = useState(1);
+  const [evaluationMetrics, setEvaluationMetrics] = useState([
+    "correctness",
+    "clarity",
+    "language_quality",
+    "instruction_following",
+  ]);
   const { data: session } = useSession();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isAudioInput, setIsAudioInput] = useState(false);
@@ -137,7 +142,7 @@ const CreateTaskForm: React.FC<CreateTaskFormProps> = ({
           `${process.env.NEXT_PUBLIC_API_BASE_URL}/setting/dialect/language/${formData.language_id}`,
           {
             headers: { Authorization: `Bearer ${session.access_token}` },
-          }
+          },
         );
         return response.data;
       },
@@ -158,7 +163,7 @@ const CreateTaskForm: React.FC<CreateTaskFormProps> = ({
   const handleChange = (
     e: React.ChangeEvent<
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >
+    >,
   ) => {
     const { name, value, type } = e.target;
     if (type === "checkbox") {
@@ -199,7 +204,7 @@ const CreateTaskForm: React.FC<CreateTaskFormProps> = ({
   const handleNestedChange = (
     field: "age" | "gender",
     subField: string,
-    value: number
+    value: number,
   ) => {
     // Prevent negative values - allow positive, zero, and null
     if (value < 0) {
@@ -217,7 +222,7 @@ const CreateTaskForm: React.FC<CreateTaskFormProps> = ({
 
   const handleArrayChange = (
     field: "dialects" | "sectors" | "locations",
-    value: string
+    value: string,
   ) => {
     if (field === "locations") {
       const values = value
@@ -274,14 +279,33 @@ const CreateTaskForm: React.FC<CreateTaskFormProps> = ({
   };
   const selectedTaskType = taskTypeOptions.find(
     (taskType: { id: string; name: string }) =>
-      taskType.id === formData.task_type_id
+      taskType.id === formData.task_type_id,
   );
   const isTextAudio = selectedTaskType?.name === "text-audio";
+  const isEvaluation = selectedTaskType?.name === "model-evaluation";
+  const metricOptions = useQuery({
+    queryKey: ["evaluation-metrics"],
+    queryFn: async () => {
+      const response = await axios.get<{ data: EvaluationMetric[] }>(
+        `${process.env.NEXT_PUBLIC_API_BASE_URL}/model-evaluation/metrics`,
+        { headers: { Authorization: `Bearer ${session?.access_token}` } },
+      );
+      return response.data.data;
+    },
+    enabled: isEvaluation && !!session?.access_token,
+  });
   const validateStep = (currentStep: number): boolean => {
     const newErrors: { [key: string]: string } = {};
 
     switch (currentStep) {
       case 1:
+        if (
+          isEvaluation &&
+          (!metricOptions.data || !evaluationMetrics.length)
+        ) {
+          newErrors.evaluation_metrics =
+            "Select at least one evaluation metric.";
+        }
         if (!formData.name.trim()) {
           newErrors.name = "Task name is required";
         }
@@ -293,17 +317,29 @@ const CreateTaskForm: React.FC<CreateTaskFormProps> = ({
         }
         break;
       case 2:
-        if (!formData.max_contributor_per_micro_task || formData.max_contributor_per_micro_task <= 0) {
+        if (
+          !formData.max_contributor_per_micro_task ||
+          formData.max_contributor_per_micro_task <= 0
+        ) {
           newErrors.max_contributor_per_micro_task = "Must be greater than 0";
         }
 
-        if (!formData.max_dataset_per_reviewer || formData.max_dataset_per_reviewer <= 0) {
+        if (
+          !formData.max_dataset_per_reviewer ||
+          formData.max_dataset_per_reviewer <= 0
+        ) {
           newErrors.max_dataset_per_reviewer = "Must be greater than 0";
         }
-        if (formData.max_retry_per_task === null || formData.max_retry_per_task < 0) {
+        if (
+          formData.max_retry_per_task === null ||
+          formData.max_retry_per_task < 0
+        ) {
           newErrors.max_retry_per_task = "Cannot be negative";
         }
-        if (!formData.appriximate_time_per_batch || formData.appriximate_time_per_batch <= 0) {
+        if (
+          !formData.appriximate_time_per_batch ||
+          formData.appriximate_time_per_batch <= 0
+        ) {
           newErrors.approximate_time_per_batch = "Must be greater than 0";
         }
         if (isTextAudio) {
@@ -347,14 +383,21 @@ const CreateTaskForm: React.FC<CreateTaskFormProps> = ({
               "Must be less than maximum characters length";
           }
         }
-        if (!formData.max_micro_task_per_contributor || formData.max_micro_task_per_contributor <= 0) {
+        if (
+          !formData.max_micro_task_per_contributor ||
+          formData.max_micro_task_per_contributor <= 0
+        ) {
           newErrors.max_micro_task_per_contributor = "Must be greater than 0";
         }
 
         if (formData.batch !== null && formData.batch <= 0) {
           newErrors.batch = "Must be greater than 0";
         }
-        if (formData.batch !== null && formData.max_micro_task_per_contributor && formData.batch > formData.max_micro_task_per_contributor) {
+        if (
+          formData.batch !== null &&
+          formData.max_micro_task_per_contributor &&
+          formData.batch > formData.max_micro_task_per_contributor
+        ) {
           newErrors.batch =
             "Must be less than or equals to maximum micro task per contributor";
         }
@@ -364,7 +407,13 @@ const CreateTaskForm: React.FC<CreateTaskFormProps> = ({
           newErrors.dialects = "At least one dialect is required";
         }
         if (formData.is_age_specific) {
-          if (!formData.age || !formData.age.min || !formData.age.max || formData.age.min <= 0 || formData.age.max <= 0) {
+          if (
+            !formData.age ||
+            !formData.age.min ||
+            !formData.age.max ||
+            formData.age.min <= 0 ||
+            formData.age.max <= 0
+          ) {
             newErrors.age = "Both min and max age must be greater than 0";
           } else if (formData.age.min >= formData.age.max) {
             newErrors.age = "Minimum age must be less than maximum age";
@@ -391,13 +440,27 @@ const CreateTaskForm: React.FC<CreateTaskFormProps> = ({
   };
 
   const handleSubmit = async () => {
-    if (validateStep(3)) {
+    if (validateStep(isEvaluation ? 1 : 3)) {
       setIsSubmitting(true);
       try {
         await onSubmit({
           ...formData,
           contributor_completion_time_limit:
             (formData.contributor_completion_time_limit ?? 0) * 24,
+          ...(isEvaluation && {
+            evaluation_metrics: evaluationMetrics,
+            is_public: false,
+            require_contributor_test: false,
+            max_contributor_per_micro_task: 1,
+            max_micro_task_per_contributor: 1,
+            max_dataset_per_reviewer: 1,
+            batch: 1,
+            max_retry_per_task: 0,
+            appriximate_time_per_batch: 1,
+            reviewer_payment_per_microtask: 0,
+            contributor_payment_per_microtask: 0,
+            contributor_completion_time_limit: null,
+          }),
         });
         setFormData({
           name: "",
@@ -501,7 +564,7 @@ const CreateTaskForm: React.FC<CreateTaskFormProps> = ({
                       <option key={task_type.id} value={task_type.id}>
                         {task_type.name}
                       </option>
-                    )
+                    ),
                   )}
                 </select>
                 {errors.task_type_id && (
@@ -552,6 +615,65 @@ const CreateTaskForm: React.FC<CreateTaskFormProps> = ({
                 )}
               </div>
             </div>
+            {isEvaluation && (
+              <fieldset className="space-y-3 rounded-lg border border-gray-200 p-4">
+                <legend className="px-1 font-semibold">
+                  Evaluation metrics
+                </legend>
+                <p className="text-sm text-gray-600">
+                  Select what evaluators will rate under every answer. Each
+                  metric uses 1 (bad) to 5 (excellent). Metrics are fixed when
+                  the task is created. Assigned contributors and reviewers can
+                  evaluate.
+                </p>
+                {metricOptions.isPending ? (
+                  <p>Loading metrics…</p>
+                ) : metricOptions.error ? (
+                  <button
+                    type="button"
+                    className="text-red-700 underline"
+                    onClick={() => metricOptions.refetch()}
+                  >
+                    Could not load metrics. Retry
+                  </button>
+                ) : (
+                  metricOptions.data?.map((metric) => (
+                    <label
+                      key={metric.key}
+                      className="flex items-start gap-3 text-sm"
+                    >
+                      <input
+                        type="checkbox"
+                        className="mt-1"
+                        checked={evaluationMetrics.includes(metric.key)}
+                        onChange={(event) => {
+                          setEvaluationMetrics((old) =>
+                            event.target.checked
+                              ? [...old, metric.key]
+                              : old.filter((key) => key !== metric.key),
+                          );
+                          setErrors((old) => ({
+                            ...old,
+                            evaluation_metrics: "",
+                          }));
+                        }}
+                      />
+                      <span>
+                        <strong>{metric.label}:</strong>{" "}
+                        <span className="text-gray-600">
+                          {metric.description}
+                        </span>
+                      </span>
+                    </label>
+                  ))
+                )}
+                {errors.evaluation_metrics && (
+                  <p role="alert" className="text-sm text-red-700">
+                    {errors.evaluation_metrics}
+                  </p>
+                )}
+              </fieldset>
+            )}
           </div>
         );
       case 2:
@@ -719,7 +841,8 @@ const CreateTaskForm: React.FC<CreateTaskFormProps> = ({
               </div>
               <div className="space-y-2">
                 <label className="block text-sm font-medium text-gray-700">
-                  Maximum contributors per facilitator (contributors/facilitator){" "}
+                  Maximum contributors per facilitator
+                  (contributors/facilitator){" "}
                   <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -1025,7 +1148,7 @@ const CreateTaskForm: React.FC<CreateTaskFormProps> = ({
                   min="0"
                   required
                   value={formData.batch ?? ""}
-                   onChange={(e) => {
+                  onChange={(e) => {
                     const value = e.target.value;
                     const numValue = value === "" ? null : Number(value);
                     // Prevent negative values - allow positive, zero, and null
@@ -1117,7 +1240,7 @@ const CreateTaskForm: React.FC<CreateTaskFormProps> = ({
                               <input
                                 type="checkbox"
                                 checked={formData.dialects?.includes(
-                                  dialect.id
+                                  dialect.id,
                                 )}
                                 onChange={() => handleDialectToggle(dialect.id)}
                                 className="h-4 w-4 text-primary border-gray-300 rounded focus:ring-blue-500"
@@ -1126,7 +1249,7 @@ const CreateTaskForm: React.FC<CreateTaskFormProps> = ({
                                 {dialect.name}
                               </span>
                             </label>
-                          )
+                          ),
                         )}
                       </div>
                     )}
@@ -1298,10 +1421,13 @@ const CreateTaskForm: React.FC<CreateTaskFormProps> = ({
                         value="true"
                         checked={formData.is_age_specific === true}
                         onChange={() =>
-                          setFormData({ 
-                            ...formData, 
+                          setFormData({
+                            ...formData,
                             is_age_specific: true,
-                            age: formData.age && formData.age.min > 0 ? formData.age : undefined
+                            age:
+                              formData.age && formData.age.min > 0
+                                ? formData.age
+                                : undefined,
                           })
                         }
                         className="h-4 w-4 text-primary border-gray-300 focus:ring-blue-500"
@@ -1330,7 +1456,7 @@ const CreateTaskForm: React.FC<CreateTaskFormProps> = ({
                   <div className="flex items-center space-x-6">
                     <div className="space-y-2">
                       <label className="block text-sm font-medium text-gray-700">
-                         Minimum age (years)
+                        Minimum age (years)
                       </label>
                       <input
                         type="number"
@@ -1340,7 +1466,7 @@ const CreateTaskForm: React.FC<CreateTaskFormProps> = ({
                           handleNestedChange(
                             "age",
                             "min",
-                            Number(e.target.value)
+                            Number(e.target.value),
                           )
                         }
                         className={`w-24 p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
@@ -1350,7 +1476,7 @@ const CreateTaskForm: React.FC<CreateTaskFormProps> = ({
                     </div>
                     <div className="space-y-2">
                       <label className="block text-sm font-medium text-gray-700">
-                         Maximum age (years)
+                        Maximum age (years)
                       </label>
                       <input
                         type="number"
@@ -1360,7 +1486,7 @@ const CreateTaskForm: React.FC<CreateTaskFormProps> = ({
                           handleNestedChange(
                             "age",
                             "max",
-                            Number(e.target.value)
+                            Number(e.target.value),
                           )
                         }
                         className={`w-24 p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
@@ -1419,7 +1545,7 @@ const CreateTaskForm: React.FC<CreateTaskFormProps> = ({
                       value={formData.sectors || []}
                       onChange={(e) => {
                         const selectedOptions = Array.from(
-                          e.target.selectedOptions
+                          e.target.selectedOptions,
                         ).map((option) => option.value);
                         setFormData((prev) => ({
                           ...prev,
@@ -1437,7 +1563,7 @@ const CreateTaskForm: React.FC<CreateTaskFormProps> = ({
                           <option key={sector.id} value={sector.id}>
                             {sector.name}
                           </option>
-                        )
+                        ),
                       )}
                     </select>
                     {errors.sectors && (
@@ -1541,65 +1667,73 @@ const CreateTaskForm: React.FC<CreateTaskFormProps> = ({
       <h2 className="mt-3 mb-8 text-2xl font-semibold text-gray-800">
         Create Task
       </h2>
-      <div className="flex items-center mb-8">
-        <div className="flex-1 flex items-center space-x-4">
-          <div className="flex items-center">
-            <button
-              onClick={() => handleStepClick(1)}
-              className={`w-10 h-10 flex items-center justify-center rounded-full text-white font-bold transition-colors ${
-                step === 1
-                  ? "bg-primary hover:bg-primary-dark" // Active step
-                  : step > 1
-                    ? "bg-green-500 hover:bg-green-600" // Completed step
-                    : "bg-gray-300 hover:bg-gray-600" // Inactive step or step < 1
-              }`}
-            >
-              1
-            </button>
-            <span className="ml-2 text-sm text-gray-600">Task Details</span>
-          </div>
-          <div
-            className={`h-1 w-26 ${step === 2 ? "bg-primary" : step > 2 ? "bg-green-500" : "bg-gray-300"}`}
-          />
-          <div className="flex items-center">
-            <button
-              onClick={() => handleStepClick(2)}
-              className={`w-10 h-10 flex items-center justify-center rounded-full text-white font-bold transition-colors ${
-                step === 2
-                  ? "bg-primary hover:bg-primary-dark" // Active step
-                  : step > 2
-                    ? "bg-green-500 hover:bg-green-600" // Completed step
-                    : "bg-gray-300 hover:bg-gray-600" // Inactive step or step < 2
-              }`}
-            >
-              2
-            </button>
-            <span className="ml-2 text-sm text-gray-600">
-              Task Configuration
-            </span>
-          </div>
-          <div
-            className={`h-1 w-26 ${step === 3 ? "bg-primary" : step > 3 ? "bg-green-500" : "bg-gray-300"}`}
-          />
-          <div className="flex items-center">
-            <button
-              onClick={() => handleStepClick(3)}
-              className={`w-10 h-10 flex items-center justify-center rounded-full text-white font-bold transition-colors ${
-                step === 3
-                  ? "bg-primary hover:bg-primary-dark" // Active step
-                  : step > 3
-                    ? "bg-green-500 hover:bg-green-600" // Completed step
-                    : "bg-gray-300 hover:bg-gray-600" // Inactive step or step < 3
-              }`}
-            >
-              3
-            </button>
-            <span className="ml-2 text-sm text-gray-600">
-              Contributor Requirements
-            </span>
+      {!isEvaluation && (
+        <div className="flex items-center mb-8">
+          <div className="flex-1 flex items-center space-x-4">
+            <div className="flex items-center">
+              <button
+                onClick={() => handleStepClick(1)}
+                className={`w-10 h-10 flex items-center justify-center rounded-full text-white font-bold transition-colors ${
+                  step === 1
+                    ? "bg-primary hover:bg-primary-dark" // Active step
+                    : step > 1
+                      ? "bg-green-500 hover:bg-green-600" // Completed step
+                      : "bg-gray-300 hover:bg-gray-600" // Inactive step or step < 1
+                }`}
+              >
+                1
+              </button>
+              <span className="ml-2 text-sm text-gray-600">Task Details</span>
+            </div>
+            <div
+              className={`h-1 w-26 ${step === 2 ? "bg-primary" : step > 2 ? "bg-green-500" : "bg-gray-300"}`}
+            />
+            <div className="flex items-center">
+              <button
+                onClick={() => handleStepClick(2)}
+                className={`w-10 h-10 flex items-center justify-center rounded-full text-white font-bold transition-colors ${
+                  step === 2
+                    ? "bg-primary hover:bg-primary-dark" // Active step
+                    : step > 2
+                      ? "bg-green-500 hover:bg-green-600" // Completed step
+                      : "bg-gray-300 hover:bg-gray-600" // Inactive step or step < 2
+                }`}
+              >
+                2
+              </button>
+              <span className="ml-2 text-sm text-gray-600">
+                Task Configuration
+              </span>
+            </div>
+            <div
+              className={`h-1 w-26 ${step === 3 ? "bg-primary" : step > 3 ? "bg-green-500" : "bg-gray-300"}`}
+            />
+            <div className="flex items-center">
+              <button
+                onClick={() => handleStepClick(3)}
+                className={`w-10 h-10 flex items-center justify-center rounded-full text-white font-bold transition-colors ${
+                  step === 3
+                    ? "bg-primary hover:bg-primary-dark" // Active step
+                    : step > 3
+                      ? "bg-green-500 hover:bg-green-600" // Completed step
+                      : "bg-gray-300 hover:bg-gray-600" // Inactive step or step < 3
+                }`}
+              >
+                3
+              </button>
+              <span className="ml-2 text-sm text-gray-600">
+                Contributor Requirements
+              </span>
+            </div>
           </div>
         </div>
-      </div>
+      )}
+      {isEvaluation && (
+        <p className="mb-4 text-sm text-gray-600">
+          Create the task, import model answers, then add contributors or
+          reviewers in Users. Each evaluator rates every question independently.
+        </p>
+      )}
       {renderStep()}
       <div className="flex justify-end gap-4 mt-8">
         {step > 1 && (
@@ -1611,7 +1745,7 @@ const CreateTaskForm: React.FC<CreateTaskFormProps> = ({
             Back
           </Button>
         )}
-        {step < 3 ? (
+        {step < 3 && !isEvaluation ? (
           <Button
             onClick={handleNextStep}
             className="bg-primary text-white hover:bg-blue-600 transition-colors"

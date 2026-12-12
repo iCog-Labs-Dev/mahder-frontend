@@ -7,6 +7,27 @@ Section 4(b) of the Apache License, Version 2.0.
 - **License:** Apache License 2.0
 - **Fork:** [iCog-Labs-Dev/hyperdata-frontend](https://github.com/iCog-Labs-Dev/hyperdata-frontend)
 
+## 2026-12-10: Evaluation submissions and import navigation
+
+- Add PM/admin Submissions tabs with paginated question-by-evaluator status tables and read-only named-model answer/metric detail dialogs; unfinished drafts remain Pending.
+- Add View Submissions and Import more questions & answers actions after importing, retaining preview and append-only validation.
+- Remove the question/answer character-cap message and offer Excel and full-text CSV ratings downloads with readable export errors.
+- Show metric names and definitions together in task creation, the task rubric and evaluator forms; refresh management queries when reopening tabs or submission details.
+- Merge each model/version results cell across its metric rows and center the model name horizontally and vertically.
+
+## 2026-12-05: Evaluation rubric selection and import templates
+
+- Add creation-time metric checkboxes with definitions and at least one required selection; show independent 1–5 radio scores for every selected metric under each anonymous answer.
+- Show per-model/per-metric results, scale, fixed task rubric and combined contributor/reviewer coverage.
+- Clarify import columns in bullets with numbered question IDs and provide adjacent downloadable CSV and Excel templates.
+
+## 2026-12-04: Anonymous model evaluation dashboard
+
+- Added one-step `model-evaluation` task creation and an Evaluation tab with CSV/Excel preview, a downloadable two-model template, short preparation instructions, named-model summaries, completion coverage, and XLSX download.
+- Routed assigned evaluation tasks to a dedicated reviewer page showing all anonymous answers together, six-line previews, Show more/less, independent 1–10 radio ratings, explicit draft saves, and final submissions.
+- Preserve scores across server-side reshuffles using opaque answer tokens and review versions; surface stale-tab errors and provide an explicit discard/reopen action.
+- Updated one existing request-contract test fixture for the added evaluation condition; no new test cases or test files were added.
+
 ## 2026-11-19: Bulk image selection and retries
 
 - Increased the selection limit to 100 images while retaining sequential uploads and lazy-loading image previews.

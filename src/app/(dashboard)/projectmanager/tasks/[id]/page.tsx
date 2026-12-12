@@ -30,6 +30,8 @@ import InstructionView from "@/app/components/projectManager/instructionView";
 import TaskStatistics from "@/app/components/projectManager/taskStatistics";
 import TaskStatisticsReviwer from "@/app/components/projectManager/taskStatisticsReviwer";
 import TaskDetailsGeneral from "@/app/components/projectManager/taskDetailsGeneral";
+import ModelEvaluation from "@/app/components/projectManager/modelEvaluation";
+import ModelEvaluationSubmissions from "@/app/components/projectManager/modelEvaluationSubmissions";
 import {
   useAddSingleMicroTask,
   useImportMicroTasksFromTask,
@@ -923,7 +925,7 @@ const TaskDetailPage: React.FC = () => {
                 : "text-gray-500 hover:text-gray-500"
             }`}
           >
-            Micro Tasks
+            {task.taskType?.task_type === "model-evaluation" ? "Evaluation" : "Micro Tasks"}
           </button>
           <button
             onClick={() => {
@@ -953,7 +955,7 @@ const TaskDetailPage: React.FC = () => {
           >
             Submissions
           </button>
-          <button
+          {task.taskType?.task_type !== "model-evaluation" && <button
             onClick={() => setActiveTab("Task distribution")}
             className={`py-2 px-4 text-sm font-medium ${
               activeTab === "Task distribution"
@@ -962,7 +964,7 @@ const TaskDetailPage: React.FC = () => {
             }`}
           >
             Task distribution
-          </button>
+          </button>}
         </nav>
       </div>
 
@@ -971,7 +973,9 @@ const TaskDetailPage: React.FC = () => {
         <TaskDetailsGeneral type={true} task={task} />
       )}
 
-      {activeTab === "Micro Tasks" && (
+      {activeTab === "Micro Tasks" && task.taskType?.task_type === "model-evaluation" && <ModelEvaluation taskId={taskId} onViewSubmissions={() => setActiveTab("submissions")} />}
+      {activeTab === "submissions" && task.taskType?.task_type === "model-evaluation" && <ModelEvaluationSubmissions taskId={taskId} />}
+      {activeTab === "Micro Tasks" && task.taskType?.task_type !== "model-evaluation" && (
         <div>
           <MicroTaskList
             taskId={taskId}
@@ -1688,7 +1692,7 @@ const TaskDetailPage: React.FC = () => {
           )}
         </div>
       )}
-      {activeTab === "submissions" && <TaskDataset taskId={taskId} />}
+      {activeTab === "submissions" && task.taskType?.task_type !== "model-evaluation" && <TaskDataset taskId={taskId} />}
       {activeTab === "Task distribution" && (
         <>
           <div className="border-b border-gray-100 mb-4">
