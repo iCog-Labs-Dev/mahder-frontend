@@ -355,6 +355,7 @@ export interface ReviewerDatset {
     id: string;
     code: string;
     is_test: boolean;
+    instruction?: string | null;
     file_path: string | null;
     text: string | null;
     type: string | null;
@@ -621,7 +622,7 @@ export interface UpdateProject {
 }
 export interface Invitation {
   projectId: string,
-  expiry_date: string,
+  expiry_date?: string | null,
   role: "" | "Contributor" | "Facilitator" | "Reviewer",
   organization_id: string,
   max_invitations: number,
@@ -645,7 +646,7 @@ export interface AssignAutomaticContributor {
 }
 export interface InvitationTask {
   taskId: string,
-  expiry_date: string,
+  expiry_date?: string | null,
   role: "" | "Contributor" | "Facilitator" | "Reviewer",
   organization_id: string,
   max_invitations: number,
@@ -660,7 +661,7 @@ export interface Instruction {
 export interface InvitationResponse {
   created_by: string,
   created_date: string,
-  expiry_date: string,
+  expiry_date: string | null,
   id: string,
   max_invitations: number
   organization_id: string,

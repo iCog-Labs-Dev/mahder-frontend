@@ -105,7 +105,7 @@ const TaskList: React.FC<TaskListProps> = ({}) => {
     // Store task data in localStorage for the review page
     localStorage.setItem(`task_${taskId}`, JSON.stringify(task));
     // Navigate to the review page
-    router.push(`/reviewer/tasks/${taskId}/review`);
+    router.push(`/reviewer/tasks/${taskId}/${task.taskType?.task_type === "model-evaluation" ? "evaluation" : "review"}`);
   };
 
   return (

@@ -7,6 +7,55 @@ Section 4(b) of the Apache License, Version 2.0.
 - **License:** Apache License 2.0
 - **Fork:** [iCog-Labs-Dev/hyperdata-frontend](https://github.com/iCog-Labs-Dev/hyperdata-frontend)
 
+## 2026-12-17: Email notification feedback
+
+- Show a clear saved-with-email-warning message when project creation or project/task assignment succeeds but its notification email fails.
+- Keep provider configuration and credentials in the backend; continue using the existing account/password-reset APIs.
+
+## 2026-12-10: Evaluation submissions and import navigation
+
+- Add PM/admin Submissions tabs with paginated question-by-evaluator status tables and read-only named-model answer/metric detail dialogs; unfinished drafts remain Pending.
+- Add View Submissions and Import more questions & answers actions after importing, retaining preview and append-only validation.
+- Remove the question/answer character-cap message and offer Excel and full-text CSV ratings downloads with readable export errors.
+- Show metric names and definitions together in task creation, the task rubric and evaluator forms; refresh management queries when reopening tabs or submission details.
+- Merge each model/version results cell across its metric rows and center the model name horizontally and vertically.
+
+## 2026-12-05: Evaluation rubric selection and import templates
+
+- Add creation-time metric checkboxes with definitions and at least one required selection; show independent 1–5 radio scores for every selected metric under each anonymous answer.
+- Show per-model/per-metric results, scale, fixed task rubric and combined contributor/reviewer coverage.
+- Clarify import columns in bullets with numbered question IDs and provide adjacent downloadable CSV and Excel templates.
+
+## 2026-12-04: Anonymous model evaluation dashboard
+
+- Added one-step `model-evaluation` task creation and an Evaluation tab with CSV/Excel preview, a downloadable two-model template, short preparation instructions, named-model summaries, completion coverage, and XLSX download.
+- Routed assigned evaluation tasks to a dedicated reviewer page showing all anonymous answers together, six-line previews, Show more/less, independent 1–10 radio ratings, explicit draft saves, and final submissions.
+- Preserve scores across server-side reshuffles using opaque answer tokens and review versions; surface stale-tab errors and provide an explicit discard/reopen action.
+- Updated one existing request-contract test fixture for the added evaluation condition; no new test cases or test files were added.
+
+## 2026-11-19: Bulk image selection and retries
+
+- Increased the selection limit to 100 images while retaining sequential uploads and lazy-loading image previews.
+- Added uploaded/failed counts and an explicit **Retry failed uploads** action that sends only the remaining failed files.
+- Keep each file's upload identifier and original settings across retries so interrupted responses do not create duplicate microtasks.
+
+## 2026-11-12: Image-to-text management and review
+
+- Added multi-image prompt selection, thumbnails, instructions, qualification marking, upload progress, and retryable per-file failures for `image-text` tasks.
+- Added full-image previews and zoom controls to manager, administrator, reviewer, and facilitator views.
+- Kept image uploads within the existing task and microtask management flow, using the task types provided by the API.
+- Keep the upload dialog mounted when the first image populates an empty list and refresh the matching microtask query after successful uploads.
+
+## 2026-10-30: Administrator URL cleanup
+
+- Removed the legacy `/superadmin` dashboard redirect; administrator navigation uses `/admin` directly.
+
+## 2026-10-29: Admin role consolidation
+
+- Standardized role types, authentication, menus, dashboard routes, and statistics requests on `Admin` and `/admin`.
+- Redirected legacy dashboard URLs and normalized existing role values in browser sessions, cached navigation, and role badges.
+- Completed administrator role-label cleanup in user and project-user tables and corrected the administrator role helper.
+
 ## Modifications (by category & date)
 
 ### Branding and rebranding
@@ -176,6 +225,30 @@ Section 4(b) of the Apache License, Version 2.0.
 
 - Explain that contributor accounts use the Mahder mobile app and registered
   phone number when a contributor tries to sign in to the website.
+
+## 2026-10-18 - Invitation expiry and link display
+
+- Allow the expiry date to be left blank for no expiration and display expiration
+  in the generated-link dialog and invitation table.
+- Use the current browser origin when the public frontend URL is unset, avoiding
+  invitation links starting with `undefined`.
+- Omit the default zero invitation limit so unlimited invitations use the API's
+  optional limit, and open the generated-link dialog only after creation succeeds.
+
+## 2026-10-23 - Invitation limit guidance
+
+- Clarify in the Max Invitations label that 0 means no limit.
+
+## 2026-10-23 - Production frontend domain
+
+- Set the VPS frontend build and authentication URLs to `https://portal.mahder.ai`
+  for the next deployment.
+
+## 2026-10-26 - Flexible microtask imports
+
+- Accept case-insensitive CSV/XLSX headers, headerless text or numbered rows, and
+  TXT files with one microtask per non-empty line, generating row numbers as needed.
+- Keep CSV/XLSX previews consistent with backend parsing and preserve UTF-8 text.
 
 ## How to record future changes
 - When making non-trivial modifications, add a short entry under a new dated section below
